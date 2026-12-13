@@ -1,0 +1,9 @@
+package com.bankcore.exception;
+
+import org.springframework.http.HttpStatus;
+
+public class UnauthorizedAccessException extends BankCoreException {
+    public UnauthorizedAccessException(String message) {
+        super(message, HttpStatus.FORBIDDEN);
+    }
+}

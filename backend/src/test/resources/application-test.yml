@@ -1,0 +1,18 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:bankcore_test;MODE=MySQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+app:
+  jwt:
+    secret: test-only-256-bit-signing-key-for-automated-junit-suite-0123456789
+    expiration-ms: 3600000
+  seed-demo-data: false
