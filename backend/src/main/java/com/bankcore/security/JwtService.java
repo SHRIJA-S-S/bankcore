@@ -22,6 +22,8 @@ import java.util.List;
 @Service
 public class JwtService {
 
+    private static final String TOKEN_VERSION_CLAIM = "tv";
+
     private final SecretKey signingKey;
     private final long expirationMs;
 
@@ -41,10 +43,14 @@ public class JwtService {
         List<String> roles = userDetails.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .toList();
+        long tokenVersion = userDetails instanceof BankCoreUserPrincipal principal
+                ? principal.getTokenVersion()
+                : 0L;
 
         return Jwts.builder()
                 .subject(userDetails.getUsername())
                 .claim("roles", roles)
+                .claim(TOKEN_VERSION_CLAIM, tokenVersion)
                 .issuedAt(now)
                 .expiration(expiry)
                 .signWith(signingKey)
@@ -55,15 +61,32 @@ public class JwtService {
         return parseClaims(token).getSubject();
     }
 
+    /**
+     * Returns the token-version claim, or null for legacy/malformed tokens.
+     */
+    public Long extractTokenVersion(String token) {
+        return readTokenVersion(parseClaims(token));
+    }
+
     public boolean isTokenValid(String token, UserDetails userDetails) {
         try {
             Claims claims = parseClaims(token);
             String username = claims.getSubject();
             Date expiration = claims.getExpiration();
-            return username != null
-                    && username.equalsIgnoreCase(userDetails.getUsername())
-                    && expiration != null
-                    && expiration.after(new Date());
+            if (username == null
+                    || !username.equalsIgnoreCase(userDetails.getUsername())
+                    || expiration == null
+                    || !expiration.after(new Date())) {
+                return false;
+            }
+
+            // Revocation check: password change or logout increments the user's
+            // token version, so every older token stops validating immediately.
+            if (userDetails instanceof BankCoreUserPrincipal principal) {
+                Long tokenVersion = readTokenVersion(claims);
+                return tokenVersion != null && tokenVersion == principal.getTokenVersion();
+            }
+            return true;
         } catch (JwtException | IllegalArgumentException ex) {
             return false;
         }
@@ -79,6 +102,11 @@ public class JwtService {
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
+    }
+
+    private Long readTokenVersion(Claims claims) {
+        Object raw = claims.get(TOKEN_VERSION_CLAIM);
+        return raw instanceof Number number ? number.longValue() : null;
     }
 
     private SecretKey deriveKey(String secret) {

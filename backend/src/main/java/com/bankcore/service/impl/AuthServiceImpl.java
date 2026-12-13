@@ -18,16 +18,18 @@ import com.bankcore.repository.RoleRepository;
 import com.bankcore.repository.UserRepository;
 import com.bankcore.security.CustomUserDetailsService;
 import com.bankcore.security.JwtService;
+import com.bankcore.security.LoginAttemptService;
 import com.bankcore.service.AuthService;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 @Service
@@ -40,6 +42,7 @@ public class AuthServiceImpl implements AuthService {
     private final AuthenticationManager authenticationManager;
     private final CustomUserDetailsService userDetailsService;
     private final JwtService jwtService;
+    private final LoginAttemptService loginAttemptService;
 
     public AuthServiceImpl(UserRepository userRepository,
                            RoleRepository roleRepository,
@@ -47,7 +50,8 @@ public class AuthServiceImpl implements AuthService {
                            PasswordEncoder passwordEncoder,
                            AuthenticationManager authenticationManager,
                            CustomUserDetailsService userDetailsService,
-                           JwtService jwtService) {
+                           JwtService jwtService,
+                           LoginAttemptService loginAttemptService) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.customerRepository = customerRepository;
@@ -55,12 +59,13 @@ public class AuthServiceImpl implements AuthService {
         this.authenticationManager = authenticationManager;
         this.userDetailsService = userDetailsService;
         this.jwtService = jwtService;
+        this.loginAttemptService = loginAttemptService;
     }
 
     @Override
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        String email = request.email().trim().toLowerCase();
+        String email = normalizeEmail(request.email());
         String phone = request.phone().trim();
 
         if (userRepository.existsByEmailIgnoreCase(email)) {
@@ -89,13 +94,20 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional(readOnly = true)
     public AuthResponse login(LoginRequest request) {
-        String email = request.email().trim().toLowerCase();
+        String email = normalizeEmail(request.email());
+        loginAttemptService.assertLoginAllowed(email);
+
         try {
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(email, request.password()));
-        } catch (BadCredentialsException ex) {
+        } catch (AuthenticationException ex) {
+            // Covers bad credentials, disabled/locked users, and expired credentials.
+            // The client always receives the same message to avoid user enumeration.
+            loginAttemptService.recordFailure(email);
             throw new InvalidCredentialsException("Invalid email or password");
         }
+
+        loginAttemptService.reset(email);
 
         User user = userRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new InvalidCredentialsException("Invalid email or password"));
@@ -117,7 +129,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     @Transactional
-    public void changePassword(String email, ChangePasswordRequest request) {
+    public AuthResponse changePassword(String email, ChangePasswordRequest request) {
         User user = userRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
@@ -129,7 +141,28 @@ public class AuthServiceImpl implements AuthService {
         }
 
         user.changePasswordHash(passwordEncoder.encode(request.newPassword()));
+        user.revokeIssuedTokens();
+        userRepository.saveAndFlush(user);
+
+        // Build a new token carrying the incremented token version so this
+        // session continues while every older token becomes invalid.
+        UserDetails userDetails = userDetailsService.loadUserByUsername(user.getEmail());
+        Customer customer = customerRepository.findByUserId(user.getId()).orElse(null);
+        String token = jwtService.generateToken(userDetails);
+        return new AuthResponse(token, "Bearer", jwtService.getExpirationMs(), buildSummary(user, customer));
+    }
+
+    @Override
+    @Transactional
+    public void logout(String email) {
+        User user = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        user.revokeIssuedTokens();
         userRepository.save(user);
+    }
+
+    private String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 
     private UserSummaryResponse buildSummary(User user, Customer customer) {

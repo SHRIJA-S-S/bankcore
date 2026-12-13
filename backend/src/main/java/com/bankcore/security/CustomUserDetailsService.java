@@ -13,6 +13,7 @@ import java.util.List;
 
 /**
  * Loads BankCore User accounts and their granted roles for Spring Security authentication.
+ * Returns BankCoreUserPrincipal so token revocation state is available to the JWT filter.
  */
 @Service
 public class CustomUserDetailsService implements UserDetailsService {
@@ -33,11 +34,13 @@ public class CustomUserDetailsService implements UserDetailsService {
                 .map(role -> new SimpleGrantedAuthority(role.getName().name()))
                 .toList();
 
-        return org.springframework.security.core.userdetails.User.builder()
-                .username(user.getEmail())
-                .password(user.getPasswordHash())
-                .disabled(!user.isEnabled())
-                .authorities(authorities)
-                .build();
+        return new BankCoreUserPrincipal(
+                user.getId(),
+                user.getEmail(),
+                user.getPasswordHash(),
+                user.isEnabled(),
+                user.getTokenVersion(),
+                authorities
+        );
     }
 }

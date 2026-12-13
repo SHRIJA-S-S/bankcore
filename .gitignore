@@ -33,3 +33,6 @@ dist-ssr/
 .DS_Store
 Thumbs.db
 *.log
+
+# TypeScript incremental build cache
+*.tsbuildinfo

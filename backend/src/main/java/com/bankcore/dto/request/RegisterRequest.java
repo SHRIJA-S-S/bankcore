@@ -24,6 +24,10 @@ public record RegisterRequest(
 
         @NotBlank(message = "Password is required")
         @Size(min = 8, max = 100, message = "Password must be at least 8 characters long")
+        @Pattern(
+                regexp = "^(?=.*[A-Za-z])(?=.*\\d).{8,100}$",
+                message = "Password must contain at least one letter and one number"
+        )
         String password
 ) {
 }

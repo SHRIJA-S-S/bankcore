@@ -15,6 +15,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -42,6 +43,14 @@ public class User {
     @Column(nullable = false)
     private boolean enabled = true;
 
+    /**
+     * Security: monotonically increasing JWT generation counter.
+     * Tokens embed this value; incrementing it revokes all previously issued
+     * tokens for the user without needing a server-side session store.
+     */
+    @Column(name = "token_version", nullable = false)
+    private long tokenVersion;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -57,7 +66,7 @@ public class User {
     }
 
     public User(String email, String passwordHash) {
-        this.email = email.trim().toLowerCase();
+        this.email = email.trim().toLowerCase(Locale.ROOT);
         this.passwordHash = passwordHash;
         this.enabled = true;
     }
@@ -87,6 +96,18 @@ public class User {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public long getTokenVersion() {
+        return tokenVersion;
+    }
+
+    /**
+     * Invalidates every JWT issued before this call. The caller must create a
+     * fresh token if the current session should stay signed in.
+     */
+    public long revokeIssuedTokens() {
+        return ++this.tokenVersion;
     }
 
     public Set<Role> getRoles() {

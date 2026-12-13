@@ -1,5 +1,7 @@
 # BankCore – Important Project Stages & Architecture Guide
 
+> **Note:** This document records the original 8-milestone Core Java learning path. The current full-stack build follows the Phase 1–10 plan in the README. Backend Phases 1–5 are complete; the Web Console milestones below are retained for historical context and may use older terminology.
+
 This document analyzes the **8 development stages (milestones)** of **BankCore** so new learners, reviewers, and contributors understand *what* happens in each stage, *why* it is built in this order, and *what critical design rules* must be preserved as the system grows from a Core Java OOP console app into a full-stack Spring Boot + MySQL web application.
 
 ---
@@ -12,7 +14,7 @@ This document analyzes the **8 development stages (milestones)** of **BankCore**
 | **Stage 2** | Milestone 2 | Four OOP pillars (Encapsulation, Inheritance, Polymorphism, Abstraction) | Upcoming |
 | **Stage 3** | Milestone 3 | Core banking operations, business rules, and console menu | Upcoming |
 | **Stage 4** | Milestone 4 | Transaction audit history and custom exception handling | Upcoming |
-| **Stage 5** | Milestone 5 | End-to-end validation, edge-case testing, and debugging | Upcoming |
+| **Stage 5** | Milestone 5 | End-to-end validation, edge-case testing, and debugging | Completed in backend tests |
 | **Stage 6** | Milestone 6 | Relational database persistence with MySQL & JDBC | Upcoming |
 | **Stage 7** | Milestone 7 | Spring Boot backend and REST API endpoints | Upcoming |
 | **Stage 8** | Milestone 8 | HTML, CSS, and JavaScript frontend integration | Upcoming |

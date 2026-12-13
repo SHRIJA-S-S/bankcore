@@ -1,7 +1,6 @@
 package com.bankcore.security;
 
 import com.bankcore.dto.response.ApiErrorResponse;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
@@ -9,6 +8,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.time.Instant;
@@ -20,10 +20,10 @@ import java.time.Instant;
 @Component
 public class RestAccessDeniedHandler implements AccessDeniedHandler {
 
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
 
-    public RestAccessDeniedHandler(ObjectMapper objectMapper) {
-        this.objectMapper = objectMapper;
+    public RestAccessDeniedHandler(JsonMapper jsonMapper) {
+        this.jsonMapper = jsonMapper;
     }
 
     @Override
@@ -41,6 +41,6 @@ public class RestAccessDeniedHandler implements AccessDeniedHandler {
                 request.getRequestURI(),
                 null
         );
-        objectMapper.writeValue(response.getOutputStream(), error);
+        jsonMapper.writeValue(response.getOutputStream(), error);
     }
 }

@@ -1,155 +1,314 @@
-# BankCore – Bank Management System (Java OOP to Full-Stack)
+# BankCore — Full-Stack Bank Management System
 
-**BankCore** is a step-by-step, beginner-friendly Bank Management System built in **Java**. It starts as a clean, layered Core Java Object-Oriented Programming (OOP) console application and is architected to evolve incrementally into a database-backed **MySQL + JDBC** system and ultimately a **Spring Boot + HTML/CSS/JavaScript** full-stack web application.
+BankCore is an educational bank management system built to demonstrate Java OOP in a realistic layered application: **Spring Boot + MySQL REST API**, secure authentication, atomic banking operations, and a **React/TypeScript** customer and administrator workspace.
 
-> **Current Status:** **Milestone 1 Completed** (Project setup, layered package architecture, and core domain class design).  
-> See [docs/PROJECT_STAGES.md](docs/PROJECT_STAGES.md) for a detailed analysis of all 8 development stages and key architectural notes for contributors.
-
----
-
-## Project Overview
-
-The goal of BankCore is twofold:
-1. **Learn and apply the four fundamental OOP pillars** (Encapsulation, Inheritance, Polymorphism, and Abstraction) in a working, real-world banking domain rather than isolated textbook snippets.
-2. **Practice clean software architecture** by separating models, business services, data repositories, custom exceptions, and application entry points from Day 1 so the codebase scales cleanly across milestones.
+> **Current status:** Phases 1–6 are complete. The backend, MySQL schema, REST API, authentication/security layer, and the React frontend are implemented. The frontend is wired to the live API with role-aware routing, loading/error/empty states, and no mock banking data.
+>
+> This is a banking **simulation** for learning. It is not a regulated financial product.
 
 ---
 
-## Features
+## What Works Today
 
-### Implemented (Milestone 1)
-- Clean 5-package layered Java project structure (`model`, `service`, `repository`, `exception`, `main`).
-- Core domain models:
-  - `Customer` — stores customer identity and contact details.
-  - `Account` — models account number, owner relationship, balance, account type, and active/closed state.
-  - `Transaction` — models timestamped financial records (`LocalDateTime`).
-- Dedicated `BankCoreApp` startup coordinator separated from `Main.main()` to verify the initial design.
+### Authentication and security (Phase 5)
+- Customer registration and login with BCrypt-hashed passwords.
+- Stateless JWT authentication on protected endpoints.
+- Role-based access control: `ROLE_CUSTOMER` and `ROLE_ADMIN`.
+- Server-side token revocation on logout and password change.
+- Login brute-force protection (5 failures → 15-minute lock).
+- Optional, operator-controlled administrator bootstrap.
+- Structured `401`, `403`, `409`, and `429` JSON errors.
+- Protected routes, ownership checks, validated DTOs, and no secrets in Git.
 
-### Planned (Milestones 2–8)
-- **Milestone 2:** Abstract `Account` hierarchy (`SavingsAccount`, `CurrentAccount`), validated encapsulation, and polymorphic account rules.
-- **Milestone 3:** Interactive console banking operations (create account, unique account number generation, deposit, withdraw, balance check, transfer, search, safe account closure).
-- **Milestone 4:** Full transaction audit history and custom exception handling.
-- **Milestone 5:** Comprehensive edge-case validation and testing.
-- **Milestone 6:** MySQL database persistence via JDBC.
-- **Milestone 7:** Spring Boot REST API backend.
-- **Milestone 8:** HTML, CSS, and JavaScript frontend interface.
+### Banking backend (Phases 3–4)
+- Savings and Current account creation with unique account numbers.
+- Deposit, withdrawal, and atomic money transfer.
+- `BigDecimal` money handling and `DECIMAL(19,4)` database columns.
+- Pessimistic row locking for transfers and idempotency keys for safe retries.
+- Transaction history with search, date/type filters, pagination, and empty states (API).
+- Profile view/update and linked account listing.
+- Admin overview, customer search, account management, and transaction monitoring.
+- Flyway-controlled schema and role seeding.
+
+### Frontend (Phase 6)
+- React 18 + TypeScript + Vite + Tailwind CSS + Lucide, typed against the real API contracts.
+- JWT session persisted locally, validated through `GET /api/auth/me` on boot, and cleared on `401`.
+- Customer workspace: dashboard, account list and detail, deposit/withdraw, account closure, transfers with receipt, transaction search/type/date filters and pagination, profile editing, and password change.
+- Administrator workspace: portfolio overview, customer register, account register with closure, and the full transaction ledger.
+- Shared design system, responsive app shell, toast feedback, and explicit loading, error, and empty states.
+- Role-aware route guards keep customer and administrator workspaces separate.
 
 ---
 
 ## Technology Stack
 
-### Initial Core Java Version (Milestones 1–5)
-- **Language:** Java (JDK 17+)
-- **Core Concepts:** Object-Oriented Programming (OOP), Collections Framework, Exception Handling, `java.time` API
-- **Database (Milestone 6):** MySQL + JDBC
+| Layer | Technology |
+| :--- | :--- |
+| Backend | Java 17, Spring Boot 4.0.10, Spring Web MVC, Spring Data JPA, Spring Security, Jakarta Validation |
+| Database | MySQL 8.x, Flyway migrations, H2 (tests, MySQL compatibility mode) |
+| Authentication | BCrypt (strength 12), JWT via `jjwt` 0.12.6, stateless security filter chain |
+| Build | Maven Wrapper (`mvnw`) |
+| Frontend | React 18, TypeScript, Vite, Tailwind CSS, React Router, Lucide icons |
+| Tooling | Git/GitHub, Postman, VS Code / IntelliJ IDEA |
 
-### Future Full-Stack Version (Milestones 7–8)
-- **Backend:** Java Spring Boot, REST API
-- **Database:** MySQL
-- **Frontend:** HTML, CSS, JavaScript
-
----
-
-## OOP Concepts Demonstrated
-
-| OOP Concept | How It Is Applied in BankCore | Milestone |
-| :--- | :--- | :--- |
-| **Encapsulation** | Private fields in `Customer`, `Account`, and `Transaction` exposed via controlled getters/setters and validated domain methods | Milestone 1 (foundation) & Milestone 2 |
-| **Inheritance** | `SavingsAccount` and `CurrentAccount` extending a shared parent `Account` class | Milestone 2 |
-| **Polymorphism** | Overridden account-specific operations (e.g., withdrawal rules, interest/overdraft handling) resolved at runtime | Milestone 2 |
-| **Abstraction** | Abstract `Account` base class and clean service/repository boundaries hiding implementation details | Milestone 2 & Milestone 3 |
+Spring Boot 4 uses **Jackson 3** (`tools.jackson`). Security handlers import `tools.jackson.databind.json.JsonMapper`, not the Jackson 2 package.
 
 ---
 
-## Project Folder Structure
+## Architecture
 
 ```text
 bankcore/
-├── docs/
-│   └── PROJECT_STAGES.md          # Detailed analysis of all 8 stages & contributor notes
-├── src/
-│   └── com/
-│       └── bankcore/
-│           ├── exception/         # Custom exceptions (Milestone 4)
-│           ├── main/
-│           │   ├── BankCoreApp.java   # Application startup coordinator
-│           │   └── Main.java          # Minimal JVM entry point
-│           ├── model/
-│           │   ├── Account.java       # Core bank account model
-│           │   ├── Customer.java      # Bank customer model
-│           │   └── Transaction.java   # Timestamped transaction model
-│           ├── repository/        # Data storage & retrieval layer (Milestones 3 & 6)
-│           └── service/           # Banking business logic layer (Milestone 3)
-├── .gitignore
+├── backend/                  # Spring Boot REST API
+│   └── src/main/java/com/bankcore/
+│       ├── config/           # Security, CORS, admin bootstrap
+│       ├── controller/       # HTTP endpoints only
+│       ├── dto/request/      # Validated inbound contracts
+│       ├── dto/response/     # Outbound API contracts
+│       ├── entity/           # JPA entities and account hierarchy
+│       ├── exception/        # Domain exceptions + global handler
+│       ├── repository/       # Spring Data JPA repositories
+│       ├── security/         # JWT, principal, lockout, 401/403 handlers
+│       └── service/          # Business rules and transactions
+├── frontend/                 # React + TypeScript + Vite banking workspace
+│   └── src/
+│       ├── api/              # Typed fetch client and endpoint modules
+│       ├── components/       # UI primitives, layout shell, banking widgets
+│       ├── context/          # Authentication session and toast providers
+│       ├── hooks/            # Request, debounce, and document-title hooks
+│       ├── pages/            # Auth, customer, and admin route pages
+│       ├── routes/           # Role-aware route guards
+│       ├── types/            # API contract types
+│       └── utils/            # Formatting, class names, session storage
+├── docs/                     # Architecture, schema, setup, phase notes
+├── legacy-console/           # Original Core Java learning milestones
+├── .env.example              # Safe environment template
 └── README.md
 ```
 
----
+The backend follows Controller → Service → Repository → Entity boundaries. Financial calculations live only on the server; the frontend is never trusted for balances or amounts.
 
-## Important Project Stages Analysis
-
-To help learners and contributors follow how BankCore grows safely without rewrites, all 8 stages are analyzed in [docs/PROJECT_STAGES.md](docs/PROJECT_STAGES.md), including:
-- Why `Customer` and `Account` are modeled separately.
-- Why `Main.main()` delegates to `BankCoreApp`.
-- How the `repository` package isolates in-memory Collections from future MySQL/JDBC storage.
-- Why closed accounts are marked inactive rather than deleted, and why transfers validate both accounts before mutating balances.
+### OOP in the backend
+- **Encapsulation:** private entity fields, controlled `deposit`/`withdraw`/`close` methods, BCrypt hashes never exposed.
+- **Inheritance:** abstract `Account` → `SavingsAccount` / `CurrentAccount`.
+- **Polymorphism:** account-specific withdrawal rules resolved at runtime.
+- **Abstraction:** abstract account contract and service interfaces.
 
 ---
 
-## Installation Instructions
+## Quick Start
 
-1. **Install Java Development Kit (JDK 17 or higher):**
-   Verify your installation in a terminal:
-   ```bash
-   java -version
-   javac -version
-   ```
-2. **Clone the repository:**
-   ```bash
-   git clone <your-repository-url>
-   cd bankcore
-   ```
+### 1. Prerequisites
+- JDK 17
+- MySQL 8.x
+- Node.js 18+
+- No global Maven needed; the wrapper is included.
 
----
+Verify Java:
 
-## Execution Instructions
-
-### Windows (PowerShell)
 ```powershell
-New-Item -ItemType Directory -Force -Path out | Out-Null
-javac -d out src/com/bankcore/model/*.java src/com/bankcore/main/*.java
-java -cp out com.bankcore.main.Main
+java -version
 ```
 
-### Linux / macOS (Bash)
+### 2. Create the MySQL database
+
+Run `docs/MYSQL_SETUP.sql` as a MySQL administrator after replacing the placeholder password. Then create your local `.env`:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Edit `.env` and set at least:
+
+```env
+DB_URL=jdbc:mysql://localhost:3306/bankcore_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+DB_USERNAME=bankcore_user
+DB_PASSWORD=your_real_local_password
+JWT_SECRET=use_a_long_random_secret_at_least_32_characters
+CORS_ALLOWED_ORIGINS=http://localhost:5173
+```
+
+Spring Boot imports this `.env` automatically as optional configuration. Never commit it.
+
+### 3. Start the backend
+
+```powershell
+cd backend
+$env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot'
+.\mvnw.cmd spring-boot:run
+```
+
+Flyway applies `V1`, `V2`, and `V3` on first startup. The API starts at `http://localhost:8080`.
+
+Health check:
+
 ```bash
-mkdir -p out
-javac -d out src/com/bankcore/model/*.java src/com/bankcore/main/*.java
-java -cp out com.bankcore.main.Main
+curl http://localhost:8080/api/health
+```
+
+### 4. Create the first administrator (optional)
+
+Public registration creates **customers only**. To create an admin, set these once in `.env`, start the backend, then remove them:
+
+```env
+BOOTSTRAP_ADMIN_EMAIL=admin@bankcore.local
+BOOTSTRAP_ADMIN_PASSWORD=UseAStrongAdminPassword123
+```
+
+The password must be at least 12 characters. It is stored only as a BCrypt hash.
+
+### 5. Start the frontend
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`. The dev server calls the API at `http://localhost:8080/api` by default; override it by creating `frontend/.env` with:
+
+```env
+VITE_API_BASE_URL=http://localhost:8080/api
+```
+
+Register a customer from the sign-in screen, or sign in with the bootstrap administrator created in step 4. The backend must be running for the workspace to load data.
+
+For a production bundle:
+
+```powershell
+npm run build
+npm run preview
 ```
 
 ---
 
-## Sample Output (Milestone 1)
+## API Summary
+
+### Authentication
+
+| Method | Endpoint | Access | Purpose |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/auth/register` | Public | Register a customer, return JWT |
+| `POST` | `/api/auth/login` | Public | Log in, return JWT |
+| `GET` | `/api/auth/me` | Authenticated | Current user summary |
+| `POST` | `/api/auth/change-password` | Authenticated | Change password, revoke old tokens, return fresh JWT |
+| `POST` | `/api/auth/logout` | Authenticated | Revoke all issued tokens |
+
+### Banking
+
+| Method | Endpoint | Access |
+| :--- | :--- | :--- |
+| `POST` | `/api/accounts` | Customer |
+| `GET` | `/api/accounts` | Customer |
+| `GET` | `/api/accounts/{accountNumber}` | Owner or admin |
+| `POST` | `/api/accounts/{accountNumber}/close` | Owner or admin |
+| `POST` | `/api/transactions/deposit` | Owner |
+| `POST` | `/api/transactions/withdraw` | Owner |
+| `POST` | `/api/transactions/transfer` | Owner |
+| `GET` | `/api/transactions/account/{accountNumber}` | Owner or admin |
+| `GET` | `/api/customers/me` | Customer |
+| `PUT` | `/api/customers/me` | Customer |
+| `GET` | `/api/admin/overview` | Admin |
+| `GET` | `/api/admin/customers` | Admin |
+| `GET` | `/api/admin/accounts` | Admin |
+| `GET` | `/api/admin/transactions` | Admin |
+| `POST` | `/api/admin/accounts/{accountNumber}/close` | Admin |
+
+Send the token as:
+
+```http
+Authorization: Bearer <jwt>
+```
+
+Full authentication details, curl examples, and security rationale are in [docs/PHASE_5_AUTHENTICATION.md](docs/PHASE_5_AUTHENTICATION.md).
+
+---
+
+## Testing
+
+```powershell
+cd backend
+$env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot'
+.\mvnw.cmd test
+```
+
+Latest recorded run (2026-12-14):
 
 ```text
-======================================================
-         Welcome to BankCore (Java OOP System)        
-======================================================
-Milestone 1 Verification: Package & Class Design Check
-------------------------------------------------------
-Customer    : Customer{customerId='CUST-1001', fullName='Aarav Sharma', email='aarav.sharma@example.com', phoneNumber='+91-9876543210'}
-Account     : Account{accountNumber='BC-10001', owner='Aarav Sharma', accountType='SAVINGS', balance=5000.00, status=ACTIVE}
-Transaction : Transaction{transactionId='TXN-10001', accountNumber='BC-10001', type='DEPOSIT', amount=5000.00, timestamp=2026-12-13 23:11:01, description='Initial opening deposit'}
-------------------------------------------------------
-Status: Milestone 1 project setup and model classes verified successfully!
+Tests run: 18, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
 ```
+
+Coverage includes:
+
+- Registration, duplicate email, weak password, invalid email.
+- Login success, wrong password, unknown email.
+- JWT validation, tampering, expiry, and token-version revocation.
+- Protected route `401` and admin route `403`.
+- Password change and logout revocation.
+- Login rate limiting.
+- Account hierarchy, full banking lifecycle, idempotent transfers, insufficient funds, self-transfer, history filtering, and admin access.
+
+Tests use H2 in MySQL compatibility mode. A live MySQL server was not available in this environment, so the MySQL-specific migration run should be verified locally using the setup steps above.
+
+### Frontend verification
+
+```powershell
+cd frontend
+npm run build
+```
+
+Latest recorded run (2026-12-14): `tsc -b` type-check passed and Vite produced a clean production bundle (1,628 modules; JavaScript 289.50 kB / 81.22 kB gzip, CSS 27.74 kB / 5.85 kB gzip).
+
+Rendered routes were also exercised headlessly against a temporary local fixture API (not part of the repository) because MySQL is unavailable here. All nine application routes passed layout measurements at 390 px, 900 px, and 1440 px with no page overflow or nested scrollers, and interaction checks covered dialogs, form validation, the admin close guard, and the mobile drawer. See [docs/PHASE_6_FRONTEND.md](docs/PHASE_6_FRONTEND.md) for the full verification record.
 
 ---
 
-## Future Enhancements
+## Security Notes
 
-- Role-based authentication and PIN/password hashing.
-- Automated JUnit 5 unit and integration tests.
-- `BigDecimal` precision refactoring for financial calculations.
-- Docker Compose setup for Spring Boot + MySQL deployment.
+- Passwords are hashed with BCrypt strength 12; plaintext passwords are never stored.
+- JWTs are signed with HMAC-SHA256 using `JWT_SECRET`; the app refuses to start without a 32+ character secret.
+- Logout and password changes bump `users.token_version`, immediately invalidating older tokens.
+- Admin routes require `ROLE_ADMIN`; public registration cannot create admins.
+- Account and transaction operations verify ownership server-side.
+- Database queries use Spring Data JPA parameter binding (SQL-injection safe).
+- CORS origins are explicit and configurable.
+- `.env` and build artifacts are gitignored.
+
+---
+
+## Known Limitations
+
+- No automated frontend unit or browser E2E suite yet; Phase 6 was verified with a production build and headless render smoke tests.
+- The end-to-end browser flow against a live MySQL-backed API still needs to be verified locally; this environment has no MySQL server.
+- No refresh-token rotation; tokens expire after `JWT_EXPIRATION_MS` (24 hours by default).
+- Login lockout is in-memory and per instance; production multi-instance deployments need a shared store.
+- Rate limiting is keyed by email, not IP.
+- Registration reveals whether an email or phone already exists, to give useful errors.
+- The project is an educational simulation, not a production banking system and not claimed to be regulatory compliant.
+
+---
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Database schema](docs/DATABASE_SCHEMA.md)
+- [MySQL setup](docs/MYSQL_SETUP.sql)
+- [Phase 5 authentication & security](docs/PHASE_5_AUTHENTICATION.md)
+- [Phase 6 frontend workspace](docs/PHASE_6_FRONTEND.md)
+- [Original learning milestones](docs/PROJECT_STAGES.md)
+
+---
+
+## Roadmap
+
+1. **Phase 6 (complete):** React authentication, customer workspace, and administrator workspace wired to the live API.
+2. **Phase 7:** Cross-cutting UX hardening, accessibility and responsive audit, and browser-level integration checks.
+3. **Phase 8–9:** End-to-end testing, debugging, and performance optimization.
+4. **Phase 10:** Final documentation, screenshots, and repository cleanup.
+
+---
+
+## License / Use
+
+Built as a learning project. Do not use it to handle real money or real customer data.
